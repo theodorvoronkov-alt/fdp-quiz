@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JuLis Leipzig – Liberalitätsquiz</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,sans-serif;background:#fff;color:#111;padding:1rem}
+  #quiz-wrap{max-width:680px;margin:0 auto;padding:1rem 0}
+  .header-tag{font-size:11px;color:#185FA5;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px}
+  .header-title{font-size:22px;font-weight:700;margin-bottom:4px;color:#111}
+  .header-sub{font-size:13px;color:#666;margin-bottom:1.5rem}
+  #progress-bar-wrap{height:4px;background:#eee;border-radius:2px;margin-bottom:1.5rem}
+  #progress-bar{height:4px;background:#185FA5;border-radius:2px;transition:width 0.4s}
+  .q-num{font-size:12px;color:#999;margin-bottom:4px}
+  .q-text{font-size:15px;font-weight:700;color:#111;margin-bottom:12px;line-height:1.5}
+  .opt-list{display:flex;flex-direction:column;gap:8px}
+  .opt{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid #ddd;border-radius:8px;cursor:pointer;font-size:14px;color:#111;transition:background 0.15s}
+  .opt:hover{background:#f5f5f5}
+  .opt.selected{border-color:#185FA5;background:#E6F1FB;color:#0C447C}
+  #btn-wrap{margin-top:1.5rem;display:flex;justify-content:flex-end}
+  #nav-btn{padding:10px 24px;border:1px solid #bbb;border-radius:8px;background:#fff;cursor:pointer;font-size:14px;color:#111}
+  #nav-btn:hover{background:#f5f5f5}
+  #result-block{display:none;text-align:center;padding:2rem 0}
+  .result-badge{display:inline-block;padding:6px 16px;border-radius:8px;font-size:12px;font-weight:700;margin-bottom:12px}
+  .result-title{font-size:22px;font-weight:700;margin-bottom:8px;color:#111}
+  .result-desc{font-size:14px;color:#555;line-height:1.7;max-width:520px;margin:0 auto 1.5rem}
+  .score-display{font-size:40px;font-weight:700;margin-bottom:4px}
+  .score-label{font-size:13px;color:#888;margin-bottom:1.5rem}
+  #retry-btn{padding:10px 24px;border:1px solid #bbb;border-radius:8px;background:#fff;cursor:pointer;font-size:14px;color:#111}
+  #retry-btn:hover{background:#f5f5f5}
+</style>
+</head>
+<body>
+<div id="quiz-wrap">
+  <div class="header-tag">JuLis Leipzig</div>
+  <div class="header-title">Wie liberal bist du wirklich?</div>
+  <div class="header-sub">15 Fragen – ehrlich antworten!</div>
+  <div id="progress-bar-wrap"><div id="progress-bar" style="width:0%"></div></div>
+  <div id="questions-area"></div>
+  <div id="btn-wrap"><button id="nav-btn">Weiter</button></div>
+  <div id="result-block"></div>
+</div>
+
+<script>
+var questions=[
+  {text:"Der Staat sollte Unternehmen möglichst wenig regulieren und den Markt seine Arbeit machen lassen.",opts:[["Absolut! Markt vor Staat.",3],["Eher ja, aber ein paar Regeln braucht's schon.",2],["Kommt drauf an – manchmal braucht's Eingriffe.",1],["Nein, ohne Regulierung ist Chaos vorprogrammiert.",0]]},
+  {text:"Wie hältst du's mit der Einkommensteuer?",opts:[["Flat Tax her! Alle zahlen denselben Prozentsatz.",3],["Progressiv ist okay, aber der Spitzensteuersatz ist zu hoch.",2],["Das System ist ganz okay so.",1],["Reiche sollten deutlich mehr zahlen.",0]]},
+  {text:"Cannabis-Legalisierung: richtig oder falsch?",opts:[["Richtig – mein Körper, meine Entscheidung.",3],["Richtig, mit vernünftigen Regeln.",2],["Ich bin unsicher.",1],["Falsch – der Staat muss schützen.",0]]},
+  {text:"Wie soll Deutschland Energie erzeugen?",opts:[["Erneuerbare + Kernkraft, ganz ohne ideologische Scheuklappen.",3],["Erneuerbare reichen, Kernkraft brauchen wir nicht.",2],["Das Energiepaket der letzten Regierung war okay.",1],["Staatlich gelenkte Energiewende, egal was's kostet.",0]]},
+  {text:"Bürgergeld und Sozialtransfers sollten...",opts:[["...zu einem bedingungslosen Grundeinkommen zusammengefasst werden.",3],["...auf Arbeitsfähige mit klaren Gegenleistungen verknüpft sein.",2],["...so bleiben wie sie sind.",1],["...deutlich ausgebaut werden.",0]]},
+  {text:"Was denkst du über das Bildungssystem?",opts:[["Mehr Wettbewerb durch Privatschulen und Bildungsgutscheine!",3],["Privates Engagement ist gut, aber das staatliche System bleibt Rückgrat.",2],["Es läuft ganz ordentlich.",1],["Bildung muss vollständig staatlich und kostenlos sein.",0]]},
+  {text:"Innere Sicherheit vs. Bürgerrechte – wo stehst du?",opts:[["Bürgerrechte sind unantastbar, auch wenn's für die Polizei schwerer wird.",3],["Kleine Einschränkungen sind okay, wenn sie uns wirklich sicherer machen.",2],["Ich bin für Sicherheit, auch wenn Daten dabei anfallen.",1],["Mehr Überwachung = mehr Sicherheit, das ist mir das wert.",0]]},
+  {text:"Stell dir vor, du kannst die Unternehmensteuer selbst festlegen. Du wählst...",opts:[["Unter 15 % – attraktiv für Investitionen!",3],["15–20 %, international wettbewerbsfähig.",2],["25 %, so wie's ist.",1],["Über 30 % – Konzerne sollen mehr zahlen.",0]]},
+  {text:"Migration und Zuwanderung sollten...",opts:[["...nach klaren wirtschaftlichen Kriterien gesteuert werden.",3],["...offen, aber mit Integrationsanforderungen geregelt sein.",2],["...etwas stärker begrenzt werden.",1],["...stark eingeschränkt werden.",0]]},
+  {text:"Klimapolitik – wie soll sie gemacht werden?",opts:[["CO₂-Preis statt Verbote – der Markt löst das!",3],["Mix aus Marktmechanismen und gezielten Regulierungen.",2],["Der Staat muss klare Vorgaben machen.",1],["Harte staatliche Verbote und Subventionen.",0]]},
+  {text:"Du findest eine 40-Stunden-Woche...",opts:[["...zu starr. Mehr Flexibilität für Arbeitgeber und -nehmer!",3],["...okay, aber Ausnahmen müssen möglich sein.",2],["...eigentlich ganz vernünftig.",1],["...zu lang. 32 Stunden reichen.",0]]},
+  {text:"Die Schuldenbremse gehört...",opts:[["...verteidigt. Solide Finanzen schützen künftige Generationen.",3],["...leicht reformiert, für Investitionen.",2],["...deutlich gelockert.",1],["...abgeschafft.",0]]},
+  {text:"Wie wichtig ist dir die EU?",opts:[["Sehr wichtig – aber als Binnenmarkt-Projekt, nicht als Superstaat.",3],["Wichtig, auch wenn sie manchmal zu viel reguliert.",2],["Ich steh ihr ambivalent gegenüber.",1],["Europa läuft schon gut ohne mehr Integration.",0]]},
+  {text:"Freihandel – dafür oder dagegen?",opts:[["Klar dafür! Freier Handel schafft Wohlstand weltweit.",3],["Dafür, aber mit fairen Sozialstandards.",2],["Ich bin vorsichtig – Schutz heimischer Branchen ist wichtig.",1],["Dagegen – Protektionismus schützt Arbeitsplätze.",0]]},
+  {text:"Welcher Satz trifft am ehesten auf dich zu?",opts:[["'So viel Freiheit wie möglich, so viel Staat wie nötig.'",3],["'Freiheit ja, aber mit sozialer Verantwortung.'",2],["'Manchmal braucht's den Staat mehr, manchmal weniger.'",1],["'Ohne den Staat läuft's nicht – Punkt.'",0]]},
+];
+
+var results=[
+  {min:38,label:"Echter Marktliberaler",badge:"Gelb bis ins Mark",color:"#185FA5",bg:"#E6F1FB",desc:"Du bist FDP-kompatibler als mancher FDP-Vorstand. Freiheit, Markt, Eigenverantwortung – das sind deine Grundpfeiler. Die JuLis Leipzig freuen sich auf dich beim nächsten Stammtisch!"},
+  {min:28,label:"Überzeugter Liberaler",badge:"Solide liberal",color:"#185FA5",bg:"#E6F1FB",desc:"Du stehst klar für Freiheit und Marktwirtschaft, bist aber pragmatisch genug, um staatliche Eingriffe dort zuzulassen, wo sie nötig sind. Genau die Haltung, die die JuLis schätzen."},
+  {min:18,label:"Sozialliberaler Pragmatiker",badge:"Liberal mit Herz",color:"#0F6E56",bg:"#E1F5EE",desc:"Du balancierst zwischen Freiheit und sozialem Ausgleich. Mit den JuLis Leipzig hast du sicher den einen oder anderen spannenden Streit – und das ist gut so!"},
+  {min:8,label:"Kritischer Beobachter",badge:"Skeptisch, aber neugierig",color:"#BA7517",bg:"#FAEEDA",desc:"Du bist kein klassischer Liberaler – aber du denkst eigenständig. Warum diskutierst du deine Ansichten nicht mal mit uns? Vielleicht überzeugen wir dich ja."},
+  {min:0,label:"Der soziale Rebell",badge:"SPD-Mitgliedschaft verfügbar",color:"#A32D2D",bg:"#FCEBEB",desc:"Für dich ist der Staat Freund und Helfer in fast allem. Die JuLis Leipzig würden sich trotzdem freuen, dich bei einer Veranstaltung zu sehen – Diskussion belebt die Demokratie!"},
+];
+
+var current=0, answers=new Array(15).fill(null);
+
+function render(){
+  var area=document.getElementById('questions-area');
+  var q=questions[current];
+  var html='<div class="q-block"><div class="q-num">Frage '+(current+1)+' von '+questions.length+'</div><div class="q-text">'+q.text+'</div><div class="opt-list">';
+  for(var i=0;i<q.opts.length;i++){
+    html+='<div class="opt'+(answers[current]===i?' selected':'')+'" data-i="'+i+'">'+q.opts[i][0]+'</div>';
+  }
+  html+='</div></div>';
+  area.innerHTML=html;
+  document.getElementById('progress-bar').style.width=(current/questions.length*100)+'%';
+  document.getElementById('nav-btn').textContent=current===questions.length-1?'Ergebnis anzeigen':'Weiter';
+  area.querySelectorAll('.opt').forEach(function(el){
+    el.addEventListener('click',function(){
+      answers[current]=parseInt(el.dataset.i);
+      area.querySelectorAll('.opt').forEach(function(o){o.classList.remove('selected');});
+      el.classList.add('selected');
+    });
+  });
+}
+
+function showResult(){
+  var score=0;
+  for(var i=0;i<questions.length;i++){
+    if(answers[i]!==null) score+=questions[i].opts[answers[i]][1];
+  }
+  var max=questions.length*3;
+  var pct=Math.round(score/max*100);
+  var res=results[results.length-1];
+  for(var j=0;j<results.length;j++){
+    if(score>=results[j].min){res=results[j];break;}
+  }
+  document.getElementById('questions-area').style.display='none';
+  document.getElementById('btn-wrap').style.display='none';
+  document.getElementById('progress-bar-wrap').style.display='none';
+  var rb=document.getElementById('result-block');
+  rb.style.display='block';
+  rb.innerHTML='<div class="result-badge" style="background:'+res.bg+';color:'+res.color+'">'+res.badge+'</div>'
+    +'<div class="result-title">'+res.label+'</div>'
+    +'<div class="score-display" style="color:'+res.color+'">'+pct+'%</div>'
+    +'<div class="score-label">Liberalitätsindex ('+score+'/'+max+' Punkte)</div>'
+    +'<div class="result-desc">'+res.desc+'</div>'
+    +'<button id="retry-btn">Nochmal machen</button>';
+  document.getElementById('retry-btn').addEventListener('click',function(){
+    current=0;answers=new Array(15).fill(null);
+    rb.style.display='none';
+    document.getElementById('questions-area').style.display='block';
+    document.getElementById('btn-wrap').style.display='flex';
+    document.getElementById('progress-bar-wrap').style.display='block';
+    render();
+  });
+}
+
+document.getElementById('nav-btn').addEventListener('click',function(){
+  if(answers[current]===null){return;}
+  if(current<questions.length-1){current++;render();}
+  else{showResult();}
+});
+
+render();
+</script>
+</body>
+</html>
